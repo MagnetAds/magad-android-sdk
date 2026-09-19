@@ -21,9 +21,8 @@ A step-by-step guide to using the **MagnetAd** advertising package in **Android 
 11. [Using several placements at once](#using-several-placements-at-once)
 12. [Full API reference](#full-api-reference)
 13. [Error codes](#error-codes)
-14. [How the SDK behaves internally](#how-the-sdk-behaves-internally)
-15. [Troubleshooting](#troubleshooting)
-16. [Limitations](#limitations)
+14. [Troubleshooting](#troubleshooting)
+15. [Limitations](#limitations)
 
 ---
 
@@ -31,11 +30,9 @@ A step-by-step guide to using the **MagnetAd** advertising package in **Android 
 
 - Ad type: **fullscreen (Interstitial)** and **Rewarded**, with an **image or video** creative.
 - Platform: **Android** (minimum API 21 / Android 5.0).
-- Written in **Kotlin** with **Coroutines**; straightforward to use from Kotlin and fully usable from Java as well.
-- Networking uses **OkHttp** and response parsing uses **kotlinx.serialization** (because distribution is via an AAR file, you add these dependencies to your `build.gradle` yourself — see [Step 1](#step-1--adding-the-package-aar-file)). Video playback uses Android's own `MediaPlayer`, so no extra playback library is added to your project.
+- Usable from both **Kotlin** and **Java**.
 - No dangerous permissions and no runtime permission dialog; only the normal `INTERNET`, `ACCESS_NETWORK_STATE` and `AD_ID` permissions are merged into your manifest.
 - Every public method is **non-blocking**; network work happens in the background and results are delivered on the **main thread**: the load result through `requestAd`'s own callback (an `AdLoadResult`), and post-show events through `AdListener`.
-- The usage pattern matches standard SDKs (AdMob / AppLovin): you create an ad object, listen for events, then load and show.
 
 > **Important about the creative type:** you do not choose whether an ad is an image or a video. The server decides per placement and the SDK selects the right renderer automatically. Your code is identical either way.
 
@@ -173,17 +170,9 @@ The package merges the following into your app's final manifest automatically, a
 
 That is all. The package's manifest has **no `<application>` tag**, so it overrides none of your app's settings.
 
-> **Changed from earlier versions:** the package no longer adds `android:usesCleartextTraffic="true"` or a `networkSecurityConfig` to your manifest; all communication with the service is over `https`. Practical consequence for you: if your app has a custom `networkSecurityConfig`, there is no longer any Manifest Merger conflict and no need for `tools:replace`.
-
 ### 2-2) ProGuard / R8 (automatic)
 
-The necessary rules are applied automatically through `consumer-rules.pro`, which is bundled inside the AAR itself; **you do not need to add any rules manually**. Those rules cover:
-
-- Keeping the SDK's public classes (`MagnetAdManager`, `InterstitialAd`, `AdConfig`, `AdError`, `AdListener`, `AdLoadResult`, `AdLoadCallback`).
-- `kotlinx.serialization` rules — without them, in a minified release build the server response would not be parseable and every request would fail with `INVALID_RESPONSE`.
-- `-dontwarn` rules for OkHttp/Okio and the optional TLS providers (Conscrypt / BouncyCastle / OpenJSSE) — these are classes OkHttp uses only if they are present; without the rules, their absence would turn into a "missing class" error in your release build.
-
-> If your release build fails with an R8 error about any of the packages above, the AAR's rules are not being applied; first make sure you picked up the AAR from an up-to-date version.
+The necessary rules are applied automatically through `consumer-rules.pro`, which is bundled inside the AAR itself; **you do not need to add any rules manually**.
 
 ---
 
@@ -193,8 +182,6 @@ You receive two identifiers from the Magnet publisher panel:
 
 - **App Id** — used in `AdConfig` when calling `initialize`.
 - **Placement Id** — the placement identifier; used in `getInterstitialAd`.
-
-> These are strings, and **validating their format is the server's responsibility**.
 
 > The placement type (regular or rewarded) is set when you create it in the panel, not in your code. Get a separate Placement Id for each type.
 
@@ -404,10 +391,10 @@ The load result no longer arrives through `AdListener`; the callback you pass to
 | Event | When it fires |
 |---|---|
 | `onAdShown()` | The ad appeared on screen. |
-| `onAdClicked()` | The user tapped the ad image (once per ad). **The ad closes immediately afterwards** and `onAdDismissed()` is called as well. |
-| `onAdDismissed()` | The ad was closed — either via the ✕ button or following a user click. |
+| `onAdClicked()` | The user tapped the ad. **The ad closes immediately afterwards** and `onAdDismissed()` is called as well. |
+| `onAdDismissed()` | The ad was closed — via the ✕ button, following a user click, or because its Activity was recreated while the ad was showing (the ad is not shown again). |
 | `onAdFailedToShow(error)` | Showing was not possible (invalid/consumed `adId`, expiry, no available Activity, a render failure, or a video playback error). |
-| `onRewarded()` | Rewarded placements only: the user watched the video far enough and the reward is due. |
+| `onRewarded()` | Rewarded placements only: the user watched the video far enough and the reward is due. Not called if the user closes the ad before that. |
 
 > **Important for games:** if you resume your game or app from `onAdDismissed()`, make sure you do the same in `onAdFailedToShow(error)`. On a show failure the ad closes automatically but **only** `onAdFailedToShow` is called — `onAdDismissed` does not follow — and without this your app stays stuck in that case.
 
@@ -569,7 +556,7 @@ enum class AdState { IDLE, LOADING, LOADED, SHOWING, DESTROYED }
 data class AdConfig(
     val appId: String,
     var debugMode: Boolean = false,
-    val cacheSizeMb: Int = 50,
+    val cacheSizeMb: Int = 50,                                // disk space for downloaded videos
     var videoVolume: Float = 1f
 )
 
@@ -603,7 +590,7 @@ These are the values that appear in `AdError.code`:
 | `INVALID_RESPONSE` | The server response could not be parsed. |
 | `ASSET_LOAD_FAILED` | Downloading the ad image or video failed. |
 | `UNEXPECTED_AD_TYPE` | The server returned a creative type this SDK version does not support. |
-| `NO_FILL` | No suitable ad was available at that moment. This is not an error and happens in normal operation; skip it silently and call `requestAd` again later. |
+| `NO_FILL` | No suitable ad was available at that moment. This is not an error and happens in normal operation; skip it silently and call `requestAd` again later. Do not retry in a tight loop. |
 | `TIMEOUT` | The whole load (network request + creative download) exceeded `timeoutMs`, 30 seconds by default. |
 | `AD_NOT_READY` | `show` was called with an `adId` that does not match the loaded ad — for example you have not called `requestAd` yet, or that same `adId` was already shown once. |
 | `AD_EXPIRED` | The loaded ad has expired; call `requestAd` again. |
@@ -618,26 +605,6 @@ These are the values that appear in `AdError.code`:
 
 ---
 
-## How the SDK behaves internally
-
-- **Non-blocking:** the network request and image download run in coroutines on background threads; the `requestAd` callback and the `AdListener` events come back on the main thread.
-- **Creative preloading:** `AdLoadResult.Success` is only emitted once **the creative (image or video) has also been downloaded**, so showing is instant and never flashes a black screen. A video is downloaded in full to local storage and played from that file; there is no streaming.
-- **Automatic renderer choice:** the SDK decides between the image and video path from the media type the server reports. Your code is identical either way.
-- **No automatic loading:** the SDK never loads an ad by itself — not during `initialize`, and not after a `show`. You are fully in control of when a load happens and when an ad is shown; and each `adId` can only be shown once.
-- **Single-slot cache:** at most one loaded ad exists in the cache at any moment. If you call `requestAd` again while a valid ad (unshown and unexpired) is already cached, no new network request is made; the same `adId` comes back in the `callback`.
-- **Close button on image ads:** while the ad is showing, the close button (✕) first displays a **5-second countdown** and then becomes active; during that time the hardware Back button is disabled too.
-- **Close and skip rules on video ads:** whether the user may skip, after how many seconds, and whether Back is enabled are all asserted by the server per fill, not decided by the SDK. For a rewarded placement the server withholds those until the ad is watched far enough.
-- **Video playback:** screen orientation is locked for the duration and restored afterwards, the screen is kept on, and playback pauses and resumes with the host Activity. If the player stalls without reporting completion or an error, a watchdog closes the dialog and reports `VIDEO_TIMEOUT` rather than trapping the user.
-- **Video cache and completion reporting:** downloaded videos are cached up to 100 MB with the oldest evicted first, and any single video is capped at 100 MB. The "watched" event is retried with backoff and persisted on the device when the network is down, so it survives the app being closed and is flushed on the next `requestAd`.
-- **Ad expiry:** a loaded ad has a limited validity period; if you `show` too late you get `AD_EXPIRED` and must load again.
-- **Image render failure:** if the ad image fails to render after `show`, the dialog **closes itself** and `ASSET_LOAD_FAILED` is reported through `onAdFailedToShow`; the user never sees a black screen or an English error message.
-- **HTTPS only:** the SDK's requests go over `https` exclusively; the package adds no cleartext setting or `networkSecurityConfig` to your app.
-- **Lifecycle and screen rotation:** the SDK manages the ad dialog's state across configuration changes (such as rotation) automatically; nothing extra is required from you.
-- **Memory management:** forwarding `onTrimMemory` from your `Application` lets the image cache be released under memory pressure.
-- **Genuine API 21 support:** device signal collection has its own compatible path on Android 5 and 6; the SDK does not crash on older versions.
-
----
-
 ## Troubleshooting
 
 | Symptom | Cause and fix |
@@ -646,12 +613,12 @@ These are the values that appear in `AdError.code`:
 | Loading always fails with `NETWORK_ERROR` | Check internet/server access. The SDK communicates over `https`, so if you have a custom `networkSecurityConfig`, make sure it does not block the service domain or restrict it with pinning. |
 | `AD_NOT_READY` on `show` | Either the `adId` is invalid/wrong, or you called `show` before receiving `AdLoadResult.Success`, or that same `adId` was already consumed. Call `requestAd` first, then call `show` with the received `adId` inside its callback. |
 | `AD_EXPIRED` on `show` | Too much time passed between loading and showing; call `requestAd` again in the error callback. |
-| Loading returns `NO_FILL` | Not an integration error; the server simply had no suitable ad at that moment. Do not show the user an error, and retry later. If you **always** get `NO_FILL`, verify the App Id and Placement Id are correct and the placement is enabled in the panel. |
+| Loading returns `NO_FILL` | Not an integration error; the server simply had no suitable ad at that moment. Do not show the user an error, and retry later (at the next natural break, not in a loop). If you **always** get `NO_FILL`, verify the App Id and Placement Id are correct and the placement is enabled in the panel. |
 | Loading returns `TIMEOUT` | The whole load (ad request + creative download) did not finish within `timeoutMs`, 30 seconds by default, usually because the user's network is slow. Treat it like `NO_FILL`: skip the ad this time and try again later. |
-| Loading returns `ASSET_LOAD_FAILED` | Downloading or decoding the creative failed — either the network dropped mid-download, or the file exceeds its cap (**10 MB** for images, **100 MB** for video). If it repeats for a specific campaign, report the creative's size to the Magnet team. |
+| Loading returns `ASSET_LOAD_FAILED` | Downloading or showing the creative failed, usually because the network dropped mid-download. If it repeats for a specific campaign, report it to the Magnet team. |
 | `onRewarded` never fires | Either the placement is not a rewarded one (check the Placement Id), or the user did not watch the video far enough. Set `debugMode = true` and read the logs. |
 | Video takes a long time to start | The video is downloaded in full before it is shown, so the delay is in `requestAd`, not in `show`. Load the ad earlier. |
-| Loading returns `VIDEO_TIMEOUT` | The player stalled. If it repeats, report the device model and the video format to the Magnet team. |
+| Showing fails with `VIDEO_TIMEOUT` | The player stalled. If it repeats, report the device model and the video format to the Magnet team. |
 | The ad appeared but closed immediately | Image rendering failed and the SDK deliberately closed the dialog; `onAdFailedToShow` is called with code `ASSET_LOAD_FAILED`. |
 | The game/app does not resume after an ad | You tied resuming only to `onAdDismissed`; put the same logic in `onAdFailedToShow` as well (see [Step 6](#step-6--events-adlistener-and-the-load-result-adloadresult)). |
 | Gradle error: `requires compileSdk 34 or later` | Your project's compileSdk is below 34; raise it to `34` or higher. |
@@ -662,7 +629,6 @@ These are the values that appear in `AdError.code`:
 | Old behavior persists after upgrading the SDK | You replaced the AAR file but the filename in `build.gradle.kts` still points at the previous version. |
 | Gradle cannot download the dependencies | `dl.google.com` is unreachable; put the `maven { url = uri("https://maven.myket.ir/") }` mirror before `google()`. |
 | `module was compiled with an incompatible version of Kotlin` error | Your project's Kotlin version is older than 1.9; update it. |
-| SDK classes are stripped after enabling Minify | `consumer-rules.pro` normally covers this; if you still hit it, inspect the release build with logs. |
 | Release build fails with an R8 error on `okhttp3`/`okio`/`org.conscrypt` | The required `-dontwarn` rules are inside the AAR; make sure you picked up an up-to-date version of the package. If it still happens, add those same `-dontwarn` rules temporarily to your own `proguard-rules.pro` and let us know. |
 | In release builds every request returns `INVALID_RESPONSE` (debug is fine) | The `kotlinx.serialization` rules are not being applied — a sign that the package's `consumer-rules.pro` did not reach your build; check your AAR/artifact version. |
 | The installed store does not open and the browser is used instead | The `<queries>` element was dropped during the merge; inspect your build's merged manifest (it must contain the three store packages). |
@@ -674,8 +640,6 @@ For easier debugging, set `debugMode = true` in `AdConfig` so the SDK's logs are
 ## Limitations
 
 - **Interstitial** and **Rewarded** fullscreen ads only. Banner and native ads are not supported in this version.
-- Supported video formats: **MP4** and **WebM**. Adaptive streaming (HLS, DASH) is not supported.
-- Maximum size per video: **100 MB**.
 - Only one ad can be shown at a time.
 - **Android** only (API 21 and above).
 
