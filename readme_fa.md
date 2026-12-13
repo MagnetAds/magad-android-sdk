@@ -2,7 +2,7 @@
 
 # راهنمای یکپارچه‌سازی MagnetAd SDK در اندروید (ویژه ناشران)
 
-این سند، راهنمای گام‌به‌گام استفاده از پکیج تبلیغاتی **MagnetAd** در پروژه‌های **اندروید (Kotlin/Java)** برای نمایش آگهی **تمام‌صفحه (Interstitial)** و **جایزه‌دار (Rewarded)** است.
+این سند، راهنمای گام‌به‌گام استفاده از پکیج تبلیغاتی **MagnetAd** در پروژه‌های **اندروید (Kotlin/Java)** برای نمایش آگهی **تمام‌صفحه (Interstitial)** ، **جایزه‌دار (Rewarded)** و **بنر تطبیقی** است.
 
 ---
 
@@ -19,16 +19,17 @@
 9. [گام ۷ — آگهی ویدیویی و جایزه‌دار](#گام-۷--آگهی-ویدیویی-و-جایزهدار)
 10. [کنترل صدای ویدیو](#کنترل-صدای-ویدیو)
 11. [استفاده همزمان از چند جایگاه](#استفاده-همزمان-از-چند-جایگاه)
-12. [مرجع کامل API](#مرجع-کامل-api)
-13. [کدهای خطا](#کدهای-خطا)
-14. [عیب‌یابی مشکلات رایج](#عیبیابی-مشکلات-رایج)
-15. [محدودیت‌ها](#محدودیتها)
+12. [بنر تطبیقی](#بنر-تطبیقی)
+13. [مرجع کامل API](#مرجع-کامل-api)
+14. [کدهای خطا](#کدهای-خطا)
+15. [عیب‌یابی مشکلات رایج](#عیبیابی-مشکلات-رایج)
+16. [محدودیت‌ها](#محدودیتها)
 
 ---
 
 ## ۱. معرفی کوتاه
 
-- نوع آگهی: **تمام‌صفحه (Interstitial)** و **جایزه‌دار (Rewarded)**، با خلاقیت **تصویری یا ویدیویی**.
+- نوع آگهی: **تمام‌صفحه (Interstitial)** و **جایزه‌دار (Rewarded)**، با محتوای تصویری، ویدیویی یا HTML5، و **بنر تطبیقی**. HTML5 فقط برای آگهی بینابینی است و جایزه ندارد.
 - پلتفرم: **اندروید** (حداقل API 21 / Android 5.0).
 - از **Kotlin** و **Java** قابل استفاده است.
 - بدون هیچ مجوز خطرناک و بدون دیالوگ درخواست دسترسی از کاربر.
@@ -67,7 +68,7 @@
 
 > نیازی نیست این مجوزها را دستی اضافه کنید؛ مانیفستِ پکیج آن‌ها را به مانیفست نهایی برنامه شما ادغام می‌کند.
 
-> مجوز `AD_ID` از اندروید ۱۳ (API 33) به بعد برای خواندن شناسه تبلیغاتی گوگل لازم است. این مجوز خطرناک نیست و دیالوگی به کاربر نشان نمی‌دهد، ولی اگر در Google Play منتشر می‌کنید باید در فرم Data Safety اعلامش کنید.
+> پیش از انتشار، مجوزهای مانیفست نهایی و توضیحات حریم خصوصی برنامه را بررسی کنید. در صورت نیاز به حذف `AD_ID` از `tools:node="remove"` استفاده کنید و فضای نام `xmlns:tools="http://schemas.android.com/tools"` را در ریشه مانیفست تعریف کنید. وابستگی‌های زمان اجرا را نگه دارید.
 
 ---
 
@@ -95,7 +96,7 @@ https://github.com/MagnetAds/magad-android-sdk
 <your-project>/
 └── app/
     └── libs/
-        └── magnetad-1.8.0.aar
+        └── magnetad-1.10.0.aar
 ```
 
 </div>
@@ -110,13 +111,12 @@ https://github.com/MagnetAds/magad-android-sdk
 
 ```kotlin
 dependencies {
-    implementation(files("libs/magnetad-1.8.0.aar"))
+    implementation(files("libs/magnetad-1.10.0.aar"))
 
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("com.google.android.gms:play-services-ads-identifier:18.1.0")
 }
@@ -130,13 +130,12 @@ dependencies {
 
 ```groovy
 dependencies {
-    implementation files('libs/magnetad-1.8.0.aar')
+    implementation files('libs/magnetad-1.10.0.aar')
 
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
     implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0'
 }
@@ -145,7 +144,7 @@ dependencies {
 </div>
 
 - بدون این وابستگی‌ها پروژه build می‌شود، ولی در زمان اجرا با خطای `NoClassDefFoundError` کرش می‌کند.
-- نسخه `androidx.core:core-ktx` را روی **1.12.0** نگه دارید. نسخه‌های جدیدتر به `compileSdk 36` نیاز دارند.
+- نسخه‌های وابستگی‌های بالا با این انتشار هماهنگ هستند؛ پیش از تغییر، سازگاری را بررسی کنید.
 - اگر پروژه شما یکی از این کتابخانه‌ها را از قبل دارد، آن را دوباره اضافه نکنید. فقط مطمئن شوید نسخه نهایی از نسخه‌های بالا قدیمی‌تر نیست.
 
 ### ۱-۳) مخزن‌های وابستگی‌ها
@@ -197,7 +196,7 @@ dependencyResolutionManagement {
 
 ## گام ۴ — راه‌اندازی SDK
 
-‏SDK را **یک‌بار** و در کلاس `Application` مقداردهی اولیه کنید. این کار فوراً برمی‌گردد و هماهنگی با سرور در پس‌زمینه انجام می‌شود.
+‏SDK را **یک‌بار** و در کلاس `Application` مقداردهی اولیه کنید. این فراخوانی بلافاصله برمی‌گردد؛ بارگذاری آگهی را پس از دریافت `onInitComplete(true)` شروع کنید.
 
 <div dir="ltr">
 
@@ -215,11 +214,11 @@ class MyApplication : Application() {
             application = this,
             config = AdConfig(
                 appId = "YOUR-APP-ID",
-                debugMode = BuildConfig.DEBUG, // لاگ‌های SDK فقط در حالت دیباگ
-                videoVolume = 1f               // صدای اولیه ویدیو، بین 0f تا 1f
+                debugMode = BuildConfig.DEBUG,
+                videoVolume = 1f
             ),
             onInitComplete = { success ->
-                // اختیاری: روی ترد اصلی صدا زده می‌شود
+
                 Log.d("MagnetAd", "init success = $success")
             }
         )
@@ -227,7 +226,7 @@ class MyApplication : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        MagnetAdManager.onTrimMemory(level) // کمک به مدیریت حافظه کش تصاویر
+        MagnetAdManager.onTrimMemory(level)
     }
 }
 ```
@@ -246,11 +245,13 @@ class MyApplication : Application() {
 
 </div>
 
-> ‏`getInterstitialAd` را می‌توانید حتی پیش از پایان هندشیک شبکه صدا بزنید، اما تا موفق شدن آن، بارگذاری آگهی ناموفق خواهد بود.
+> ساختن نمونه `InterstitialAd` جای انتظار برای راه‌اندازی موفق را نمی‌گیرد. اگر `onInitComplete` مقدار `false` برگرداند، می‌توانید بعداً `initialize` را با همان پارامترها تکرار کنید؛ هر بار فقط یک تلاش در جریان باشد و بین تلاش‌ها فاصله بگذارید.
 
 ---
 
 ## گام ۵ — بارگذاری و نمایش آگهی
+
+بارگذاری را پس از دریافت `onInitComplete(true)` شروع کنید. نمونه‌های زیر فرض می‌کنند راه‌اندازی موفق بوده است.
 
 بارگذاری و نمایش کاملاً جدا و صریح‌اند: شما با `requestAd` آگهی را بارگذاری می‌کنید، در صورت موفقیت یک `adId` یک‌بارمصرف دریافت می‌کنید، و همان شناسه را هر وقت خواستید به `show` می‌دهید. SDK هرگز به‌خودی‌خود و بدون فراخوانی صریح شما آگهی بارگذاری نمی‌کند. قاعده طلایی: **آگهی را زودتر بارگذاری کنید، `adId` را نگه دارید، و در یک نقطه طبیعی بازی یا برنامه نمایش دهید.**
 
@@ -270,25 +271,22 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // ۱) ساخت آگهی برای یک جایگاه مشخص
         interstitialAd = MagnetAdManager.getInterstitialAd(placementId = "YOUR-PLACEMENT-ID")
 
-        // ۲) گوش دادن به رویدادهای مربوط به نمایش (بعد از show)
         interstitialAd?.setAdListener(object : AdListener() {
-            override fun onAdShown() { /* آگهی روی صفحه آمد */ }
-            override fun onAdClicked() { /* کاربر روی آگهی زد */ }
-            override fun onAdDismissed() { /* کاربر آگهی را بست */ }
+            override fun onAdShown() {  }
+            override fun onAdClicked() {  }
+            override fun onAdDismissed() {  }
 
             override fun onAdFailedToShow(error: AdError) {
                 Log.w("MagnetAd", "show failed: ${error.code}")
             }
         })
 
-        // ۳) بارگذاری صریح؛ نتیجه فقط از طریق همین کال‌بک می‌آید
         interstitialAd?.requestAd(this) { result ->
             when (result) {
                 is AdLoadResult.Success -> {
-                    // آگهی آماده است؛ adId را نگه دارید و هر زمان خواستید نمایش دهید
+
                     cachedAdId = result.adId
                     cachedAdId?.let { interstitialAd?.show(this@MainActivity, it) }
                 }
@@ -301,7 +299,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        // ۴) آزادسازی منابع و لغو بارگذاریِ در جریان
+
         interstitialAd?.destroy()
         interstitialAd = null
     }
@@ -324,7 +322,7 @@ class MainActivity : ComponentActivity() {
 
 | مقدار `AdLoadResult` | معنی |
 |------------------------|------|
-| `AdLoadResult.Success(adId)` | آگهی و فایل خلاقیتش (تصویر یا ویدیو) آماده‌اند؛ `adId` را نگه دارید و به `show` بدهید. |
+| `AdLoadResult.Success(adId)` | آگهی و محتوای آن آماده‌اند؛ `adId` را نگه دارید و به `show` بدهید. |
 | `AdLoadResult.Failure(error)` | بارگذاری ناموفق بود (شبکه، سرور، نبود موجودی و …). |
 
 </div>
@@ -336,7 +334,7 @@ class MainActivity : ComponentActivity() {
 | رویداد | زمان فراخوانی |
 |--------|----------------|
 | `onAdShown()` | آگهی روی صفحه ظاهر شد. |
-| `onAdClicked()` | کاربر روی آگهی زد. **آگهی بلافاصله بعد از آن بسته می‌شود** و `onAdDismissed()` هم صدا زده می‌شود. |
+| `onAdClicked()` | کلیک معتبر پذیرفته شد. آگهی تمام‌صفحه، از جمله HTML5، پس از باز کردن مقصد کلیک بسته می‌شود و سپس `onAdDismissed()` فراخوانی می‌شود. ادامه کار برنامه را در کال‌بک بسته شدن مدیریت کنید. |
 | `onAdDismissed()` | آگهی بسته شد: با دکمه ✕، بعد از کلیک کاربر، یا چون Activity در حین نمایش آگهی دوباره ساخته شد (آگهی دوباره نمایش داده نمی‌شود). |
 | `onAdFailedToShow(error)` | نمایش ممکن نشد (`adId` نامعتبر یا مصرف‌شده، انقضا، در دسترس نبودن Activity، خطای پخش ویدیو و …). |
 | `onRewarded()` | فقط برای آگهی جایزه‌دار: کاربر ویدیو را تا آستانه لازم دید و جایزه باید داده شود. اگر کاربر پیش از آن آگهی را ببندد، صدا زده نمی‌شود. |
@@ -366,13 +364,13 @@ override fun onCreate(savedInstanceState: Bundle?) {
 
     rewardedAd.setAdListener(object : AdListener() {
         override fun onRewarded() {
-            // کاربر ویدیو را به مقدار لازم دید؛ اینجا جایزه را در UI نشان دهید
+
             showCoinAnimation()
         }
 
         override fun onAdDismissed() {
             rewardedAdId = null
-            preloadRewarded() // بارگذاری بعدی
+            preloadRewarded()
         }
 
         override fun onAdFailedToShow(error: AdError) {
@@ -398,15 +396,15 @@ private fun onWatchForCoinsClicked() {
 
 ### تشخیص نوع جایگاه در کد
 
-بعد از یک بارگذاری موفق، می‌توانید نوع خلاقیتی که سرور برگردانده را بخوانید:
+پس از بارگذاری موفق، `placementType` جایگاه جایزه‌دار را از آگهی تمام‌صفحه عادی متمایز می‌کند؛ این مقدار نوع تصویر، ویدیو یا HTML5 را مشخص نمی‌کند:
 
 <div dir="ltr">
 
 ```kotlin
 when (rewardedAd.placementType) {
-    PlacementType.REWARDED     -> { /* آگهی جایزه‌دار است */ }
-    PlacementType.INTERSTITIAL -> { /* آگهی عادی است */ }
-    null                       -> { /* هنوز چیزی بارگذاری نشده */ }
+    PlacementType.REWARDED     -> {  }
+    PlacementType.INTERSTITIAL -> {  }
+    null                       -> {  }
 }
 ```
 
@@ -414,16 +412,18 @@ when (rewardedAd.placementType) {
 
 ## کنترل صدای ویدیو
 
+این تنظیمات روی صدای تبلیغات ویدیویی و HTML5، از جمله هنگام نمایش، اعمال می‌شوند.
+
 صدای اولیه را در `AdConfig` تعیین می‌کنید و هر زمان، حتی وسط پخش، می‌توانید تغییرش دهید:
 
 <div dir="ltr">
 
 ```kotlin
-MagnetAdManager.setVideoVolume(0.5f)   // بین 0f تا 1f؛ خارج از بازه clamp می‌شود
-MagnetAdManager.getVideoVolume()       // مقدار فعلی
+MagnetAdManager.setVideoVolume(0.5f)
+MagnetAdManager.getVideoVolume()
 
-MagnetAdManager.setVideoMuted(true)    // بی‌صدا کردن بدون از دست دادن مقدار قبلی
-MagnetAdManager.isVideoMuted()         // وضعیت فعلی
+MagnetAdManager.setVideoMuted(true)
+MagnetAdManager.isVideoMuted()
 ```
 
 </div>
@@ -456,6 +456,51 @@ rewardedAd     = MagnetAdManager.getInterstitialAd("PLACEMENT-REWARDED")
 
 ---
 
+## بنر تطبیقی
+
+برای بنر یک Placement Id جدا از پنل بگیرید. پس از موفقیت راه‌اندازی، `BannerAdView` را با context صفحه و روی ترد اصلی بسازید. عرض را تمام فضای موجود و ارتفاع را `WRAP_CONTENT` قرار دهید.
+
+<div dir="ltr">
+
+```kotlin
+import com.hasin.magnetad.AdError
+import com.hasin.magnetad.BannerAdListener
+import com.hasin.magnetad.BannerAdView
+
+private var banner: BannerAdView? = null
+
+private fun attachBanner(container: android.widget.FrameLayout) {
+    val view = BannerAdView(this)
+    view.setBannerAdListener(object : BannerAdListener() {
+        override fun onAdFailedToLoad(error: AdError) {
+            android.util.Log.w("MagnetAd", error.code)
+        }
+    })
+    container.addView(view, android.widget.FrameLayout.LayoutParams(
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+    ))
+    banner = view
+    view.loadAd("YOUR-BANNER-PLACEMENT-ID")
+}
+```
+
+</div>
+
+در `onDestroy` اکتیویتی یا `onDestroyView` فرگمنت، `banner?.destroy()` را فراخوانی و مرجع آن را پاک کنید. نمونه نابودشده قابل استفاده مجدد نیست.
+
+بنر به‌روزرسانی را مدیریت می‌کند. تایمر جدا نسازید و از کال‌بک خطا، اندازه‌گیری یا بازترکیب Compose بارگذاری نکنید. برای کنترل موقت از `pauseAutoRefresh()` و `resumeAutoRefresh()` استفاده کنید. بنر را روی کنترل‌های برنامه یا نوارهای سیستم قرار ندهید.
+
+پیش از اولین نمایش موفق، بنر در وضعیت `GONE` می‌ماند و فضایی در چیدمان نمی‌گیرد. ناموفق بودن به‌روزرسانی، آگهی فعلی را حذف نمی‌کند. مخفی کردن بنر یا والد آن، بارگذاری و به‌روزرسانی را متوقف می‌کند؛ با نمایش دوباره، کار معلق می‌تواند ادامه پیدا کند. فقط اگر طراحی برنامه نیاز دارد، دور بنر فضای خالی ثابت در نظر بگیرید.
+
+رویدادهای `BannerAdListener` شامل `onAdLoaded()`، `onAdFailedToLoad(error)`، `onAdImpression()`، `onAdClicked()` و `onAdHeightChanged(heightPx)` هستند. رویداد بارگذاری و خطا ممکن است در طول عمر بنر چند بار رخ دهد. کلیک روی بنر آن را نمی‌بندد.
+
+مقدار `getAdHeightPx()` پیش از اندازه‌گیری برابر `-1` است. برای عرض مشخص می‌توانید از `BannerAdView.computeHeightPx(context, widthPx)` استفاده کنید. همه این اندازه‌ها بر حسب پیکسل هستند. در Compose ساخت و بارگذاری را یک بار در `AndroidView.factory` انجام دهید و هنگام خروج از composition، نمونه را نابود کنید؛ در `update` بارگذاری نکنید.
+
+در Java از `new BannerAdView(activity)` و `new BannerAdListener()` استفاده کنید.
+
+برای خطاهای `UNKNOWN_PLACEMENT` و `PLACEMENT_INACTIVE` تنظیمات جایگاه را بررسی کنید. در صورت `THROTTLED`، `NO_ELIGIBLE_CAMPAIGN`، `FREQUENCY_CAPPED` یا `REJECTED_DEVICE` درخواست فوری تکرار نکنید و مدیریت به‌روزرسانی را به بنر بسپارید.
+
 ## مرجع کامل API
 
 <div dir="ltr">
@@ -483,18 +528,43 @@ object MagnetAdManager {
 }
 
 class InterstitialAd {
-    val state: AdState                  // IDLE / LOADING / LOADED / SHOWING / DESTROYED
-    val placementType: PlacementType?   // بعد از بارگذاری موفق پر می‌شود
+    val state: AdState
+    val placementType: PlacementType?
 
     fun setAdListener(listener: AdListener)
-    fun isAdReady(): Boolean                                        // بدون نیاز به نگه داشتن adId توسط ناشر
+    fun isAdReady(): Boolean
     fun requestAd(
         context: Context,
-        timeoutMs: Long = DEFAULT_REQUEST_TIMEOUT_MS,               // پیش‌فرض ۳۰ ثانیه؛ سقف کل بارگذاری
-        callback: AdLoadCallback                                     // fun interface؛ از جاوا هم با لامبدا یا کلاس بی‌نام قابل استفاده است
-    )                                                                // غیرمسدودکننده؛ نتیجه در callback
-    fun show(activity: Activity, adId: String)                  // آگهیِ متناظر با adId را نمایش می‌دهد
-    fun destroy()                                                  // لغو بارگذاری و آزادسازی منابع
+        timeoutMs: Long = DEFAULT_REQUEST_TIMEOUT_MS,
+        callback: AdLoadCallback
+    )
+    fun show(activity: Activity, adId: String)
+    fun destroy()
+}
+
+fun interface AdLoadCallback {
+    fun onResult(result: AdLoadResult)
+}
+
+class BannerAdView(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) : FrameLayout {
+    fun loadAd(placementId: String)
+    fun setBannerAdListener(listener: BannerAdListener)
+    fun pauseAutoRefresh()
+    fun resumeAutoRefresh()
+    fun getAdHeightPx(): Int
+    fun destroy()
+
+    companion object {
+        @JvmStatic fun computeHeightPx(context: Context, widthPx: Int): Int
+    }
+}
+
+abstract class BannerAdListener {
+    open fun onAdLoaded()
+    open fun onAdFailedToLoad(error: AdError)
+    open fun onAdImpression()
+    open fun onAdClicked()
+    open fun onAdHeightChanged(heightPx: Int)
 }
 
 abstract class AdListener {
@@ -510,14 +580,14 @@ sealed class AdLoadResult {
     data class Failure(val error: AdError) : AdLoadResult()
 }
 
-enum class PlacementType { INTERSTITIAL, REWARDED }
+enum class PlacementType { INTERSTITIAL, REWARDED, BANNER }
 
 enum class AdState { IDLE, LOADING, LOADED, SHOWING, DESTROYED }
 
 data class AdConfig(
     val appId: String,
     var debugMode: Boolean = false,
-    val cacheSizeMb: Int = 50,          // فضای دیسک برای ویدیوهای دانلودشده
+    val cacheSizeMb: Int = 50,
     var videoVolume: Float = 1f
 )
 
@@ -533,12 +603,12 @@ data class AdError(val code: String, val message: String)
 | `initialize(app, config, onInitComplete?)` | یک‌بار در `Application` صدا بزنید. غیرمسدودکننده. |
 | `getInterstitialAd(placementId)` | یک نمونه **جدید** برای جایگاه موردنظر می‌سازد. پیش از `initialize` یا با شناسه خالی، exception می‌دهد. نمونه را نگه دارید و برای هر نمایش دوباره نسازید. |
 | `state` | وضعیت لحظه‌ای نمونه؛ برای تشخیص «آگهی‌ای که فکر می‌کردم در حال نمایش است دیگر نیست» بدون انتظار برای کال‌بک. |
-| `placementType` | نوع خلاقیتی که در آخرین بارگذاری موفق برگشته؛ پیش از آن `null`. |
+| `placementType` | جایگاه آگهی تمام‌صفحه بارگذاری‌شده، یعنی `INTERSTITIAL` یا `REWARDED`؛ پیش از بارگذاری موفق `null` است. این مقدار نوع تصویر، ویدیو یا HTML5 را مشخص نمی‌کند. |
 | `isAdReady()` | آیا یک آگهیِ معتبر و منقضی‌نشده هم‌اکنون در کش آماده نمایش است. |
-| `requestAd(context, timeoutMs?, callback)` | بارگذاری صریح آگهی در پس‌زمینه، با سقف زمانی کل (پیش‌فرض ۳۰ ثانیه؛ پس از آن `callback` با `AdErrorCode.TIMEOUT` صدا زده می‌شود). نتیجه فقط از طریق همین `callback` می‌آید. از هر تردی قابل فراخوانی است. SDK هیچ‌گاه خودکار بارگذاری نمی‌کند. اگر یک آگهیِ معتبر از قبل در کش باشد، بدون درخواست شبکه جدید همان `adId` بازگردانده می‌شود (کش تک‌ظرفیتی). اگر یک بارگذاری از قبل در جریان باشد (مثلاً دو بار لمس سریع دکمه)، `callback` این تماس هم در صف قرار می‌گیرد و همراه با همان بارگذاریِ درحال‌انجام نتیجه می‌گیرد. |
+| `requestAd(context, timeoutMs?, callback)` | بارگذاری صریح آگهی در پس‌زمینه، با سقف زمانی کل (پیش‌فرض ۳۰ ثانیه؛ پس از آن `callback` با `AdErrorCode.TIMEOUT` صدا زده می‌شود). نتیجه فقط از طریق همین `callback` می‌آید. از هر تردی قابل فراخوانی است. SDK هیچ‌گاه خودکار بارگذاری نمی‌کند. اگر آگهی معتبری از قبل آماده باشد، همان `adId` بدون بارگذاری جدید بازگردانده می‌شود. اگر بارگذاری در جریان باشد، هر فراخوان نتیجه همان بارگذاری را دریافت می‌کند. |
 | `show(activity, adId)` | نمایش آگهیِ متناظر با `adId`. باید یک **Activity** فعال باشد. `adId` باید از آخرین `AdLoadResult.Success` باشد و هنوز مصرف نشده باشد. |
 | `destroy()` | در `onDestroy` صدا بزنید تا منابع آزاد شوند. |
-| `setVideoVolume(v)` / `setVideoMuted(b)` | کنترل صدای آگهی ویدیویی، حتی وسط پخش. |
+| `setVideoVolume(v)` / `setVideoMuted(b)` | کنترل صدای آگهی ویدیویی و HTML5، حتی هنگام نمایش. |
 | `shutdown()` | خاموش کردن کامل SDK (به‌ندرت لازم است). |
 
 </div>
@@ -558,7 +628,7 @@ data class AdError(val code: String, val message: String)
 | `SERVER_ERROR` | خطای سمت سرور (وضعیت HTTP غیرموفق). |
 | `INVALID_RESPONSE` | پاسخ سرور قابل پارس نبود. |
 | `NO_FILL` | در این لحظه آگهی مناسبی برای این جایگاه موجود نبود. حالت عادی است، نه خطا. درخواست را پشت‌سرهم تکرار نکنید. |
-| `ASSET_LOAD_FAILED` | دانلود تصویر یا ویدیوی آگهی ناموفق بود. |
+| `ASSET_LOAD_FAILED` | آماده‌سازی محتوای آگهی ناموفق بود. خطای بارگذاری را مدیریت کنید و بعداً دوباره تلاش کنید. |
 | `UNEXPECTED_AD_TYPE` | سرور نوع خلاقیتی برگرداند که این نسخه SDK پشتیبانی نمی‌کند. |
 | `TIMEOUT` | بارگذاری از سقف زمانی `timeoutMs` گذشت. |
 | `AD_NOT_READY` | `show` با `adId`ای صدا زده شد که با آگهی بارگذاری‌شده مطابقت ندارد؛ مثلاً هنوز `requestAd` صدا نزده‌اید، همان `adId` قبلاً نمایش داده شده، یا نمونه `InterstitialAd` را دوباره ساخته‌اید. |
@@ -584,7 +654,7 @@ data class AdError(val code: String, val message: String)
 |-------|--------------|
 | `SDK_NOT_INITIALIZED` یا استثنا هنگام `getInterstitialAd` | `MagnetAdManager.initialize(...)` را در `Application.onCreate` صدا نزده‌اید یا کلاس Application در مانیفست ثبت نشده است. |
 | بارگذاری همیشه با `NETWORK_ERROR` شکست می‌خورد | دسترسی اینترنت و در دسترس بودن سرور را بررسی کنید. |
-| همیشه `NO_FILL` می‌گیرید | خطا نیست. اگر روی امولاتور تست می‌کنید، سرور معمولاً به امولاتور آگهی نمی‌دهد؛ روی دستگاه واقعی و با شناسه‌های تستی امتحان کنید. |
+| همیشه `NO_FILL` می‌گیرید | موجودی آگهی ممکن است موقتاً در دسترس نباشد. شناسه‌ها و فعال بودن جایگاه را بررسی کنید و بعداً تلاش کنید؛ درخواست را در حلقه تکرار نکنید. |
 | `AD_NOT_READY` هنگام `show` | یا `adId` نامعتبر است، یا پیش از دریافت `AdLoadResult.Success` صدا زده‌اید، یا همان `adId` قبلاً مصرف شده، یا **نمونه `InterstitialAd` را دوباره ساخته‌اید**. نمونه را به‌عنوان فیلد نگه دارید. |
 | `AD_EXPIRED` هنگام `show` | فاصله بین بارگذاری و نمایش از مدت اعتبار آگهی بیشتر شده است؛ در کال‌بک خطا دوباره `requestAd` بزنید. |
 | `onRewarded` هرگز صدا زده نمی‌شود | یا جایگاه جایزه‌دار نیست (Placement Id را بررسی کنید)، یا کاربر ویدیو را تا آستانه ندیده است. با `debugMode = true` لاگ‌ها را ببینید. |
@@ -604,12 +674,12 @@ data class AdError(val code: String, val message: String)
 
 ## محدودیت‌ها
 
-- فقط آگهی **تمام‌صفحه (Interstitial)** و **جایزه‌دار (Rewarded)**. بنر و آگهی Native در این نسخه پشتیبانی نمی‌شوند.
-- در هر لحظه فقط یک آگهی قابل نمایش است.
+- آگهی تمام‌صفحه تصویری، ویدیویی و HTML5، ویدیوی جایزه‌دار و بنر تطبیقی پشتیبانی می‌شوند. HTML5 جایزه ندارد. API عمومی برای آگهی Native ارائه نشده است.
+- در هر لحظه فقط یک آگهی تمام‌صفحه نمایش دهید.
 - فقط **اندروید** (API 21 به بالا).
 
 ---
 
-*نسخه SDK: `1.8.0` (مطابق مقدار `MagnetAdManager.getSDKVersion()`).*
+*نسخه SDK: `1.10.0` (مطابق مقدار `MagnetAdManager.getSDKVersion()`).*
 
 </div>
