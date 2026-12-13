@@ -25,7 +25,7 @@ Reference release: `1.10.0`. Publisher guides: [English](readme.md) and [Persian
 1. Find the latest release of the public repo **https://github.com/MagnetAds/magad-android-sdk**:
    - API: `https://api.github.com/repos/MagnetAds/magad-android-sdk/releases/latest`
    - Take `tag_name` and the asset named `magnetad-<version>.aar` (`browser_download_url`).
-2. Read the root `README.md` in that repo at that tag and follow its publisher-guide link (currently `docs/readme.md`). The publisher guide has the exact side-dependency list and API for that version. Use it to check this prompt.
+2. Read the repository's README at that tag and follow its publisher-guide link (currently `docs/readme.md`). The publisher guide has the exact side-dependency list and API for that version. Use it to check this prompt.
 3. Use the published Android AAR for the app. Download the AAR into `app/libs/` (create the folder if needed). If the app module has another name, use that module.
 4. Find older MagnetAd AARs and their Gradle references first. Replace only the old SDK artifact and its reference; preserve unrelated libraries. Keep exactly one MagnetAd dependency, including any existing file-tree dependency.
 5. If you cannot download (no network access), tell the developer to download it from the Releases page and put it in `app/libs/`, then continue with the rest of the work reporting the unresolved version and filename explicitly. Do not invent a release number or claim installation succeeded.
