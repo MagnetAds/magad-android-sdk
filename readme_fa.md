@@ -98,7 +98,7 @@ https://github.com/MagnetAds/magad-android-sdk
 <your-project>/
 └── app/
     └── libs/
-        └── magnetad-1.10.0.aar
+        └── magnetad-1.11.2.aar
 ```
 
 </div>
@@ -113,13 +113,14 @@ https://github.com/MagnetAds/magad-android-sdk
 
 ```kotlin
 dependencies {
-    implementation(files("libs/magnetad-1.10.0.aar"))
+    implementation(files("libs/magnetad-1.11.2.aar"))
 
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1")
     implementation("com.google.android.gms:play-services-ads-identifier:18.1.0")
 }
 ```
@@ -132,13 +133,14 @@ dependencies {
 
 ```groovy
 dependencies {
-    implementation files('libs/magnetad-1.10.0.aar')
+    implementation files('libs/magnetad-1.11.2.aar')
 
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1'
     implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0'
 }
 ```
@@ -147,7 +149,26 @@ dependencies {
 
 - بدون این وابستگی‌ها پروژه build می‌شود، ولی در زمان اجرا با خطای `NoClassDefFoundError` کرش می‌کند.
 - نسخه‌های وابستگی‌های بالا با این انتشار هماهنگ هستند؛ پیش از تغییر، سازگاری را بررسی کنید.
-- اگر پروژه شما یکی از این کتابخانه‌ها را از قبل دارد، آن را دوباره اضافه نکنید. فقط مطمئن شوید نسخه نهایی از نسخه‌های بالا قدیمی‌تر نیست.
+- اگر پروژه از قبل یکی از این وابستگی‌ها را تعریف کرده است، همان تعریف را به‌روز کنید. وقتی SDKهای دیگر یا قواعد انتخاب نسخه دخالت دارند، نسخه‌های نهایی زمان اجرا را بررسی کنید.
+- وابستگی `play-services-ads-identifier` در زمان اجرا الزامی است. حتی اگر مجوز `AD_ID` را از مانیفست حذف می‌کنید، این کتابخانه را نگه دارید. حذف کتابخانه می‌تواند هنگام درخواست آگهی باعث `NoClassDefFoundError` شود.
+
+### بررسی نسخه‌های Serialization
+
+در ترکیب آزمایش‌شده، **JSON و Core هر دو روی نسخهٔ `1.8.1` هستند**. ترکیب JSON نسخهٔ `1.8.1` با Core قدیمی‌تر می‌تواند هنگام پردازش پاسخ آگهی باعث `AbstractMethodError` شود.
+
+از ریشهٔ پروژهٔ اندروید، نسخه‌های نهایی زمان اجرا را بررسی کنید:
+
+<div dir="ltr">
+
+```shell
+./gradlew :app:dependencyInsight --dependency kotlinx-serialization --configuration releaseRuntimeClasspath
+```
+
+</div>
+
+در ویندوز از `gradlew.bat` استفاده کنید. اگر نام ماژول اپ متفاوت است، `app` را تغییر دهید. برای پروژه‌های دارای flavor، نام configuration بیلد دارای خطا را وارد کنید؛ مثلاً `productionReleaseRuntimeClasspath`.
+
+نسخه‌های انتخاب‌شدهٔ `kotlinx-serialization-json-jvm` و `kotlinx-serialization-core-jvm` را بررسی کنید. قواعد `force` و `strictly`، جایگزینی وابستگی‌ها و فایل‌های خام این کتابخانه‌ها را هم بررسی کنید. Core و JSON را با نسخه‌های آزمایش‌شدهٔ بالا هماهنگ کنید. اگر SDK دیگری نسخه‌های جدیدتر می‌خواهد، سازگاری آن ترکیب را بررسی کنید و نسخهٔ قدیمی‌تر را تحمیل نکنید.
 
 ### ۱-۳) مخزن‌های وابستگی‌ها
 
@@ -664,6 +685,7 @@ data class AdError(val code: String, val message: String)
 | `VIDEO_TIMEOUT` می‌گیرید | پخش‌کننده گیر کرده است. اگر تکرار می‌شود، مدل دستگاه و فرمت ویدیو را به تیم Magnet گزارش دهید. |
 | خطای duplicate class بعد از به‌روزرسانی | فایل AAR قدیمی هنوز در `app/libs` است. آن را پاک کنید و نام فایل را در `build.gradle.kts` به‌روز کنید. |
 | ‏`NoClassDefFoundError` هنگام اجرا | وابستگی‌های جانبی SDK اضافه نشده‌اند. فهرست بخش ۱-۲ را به `build.gradle.kts` اضافه کنید. |
+| ‏`AbstractMethodError` هنگام پردازش پاسخ آگهی | نسخه‌های نهایی Serialization Core و JSON و قواعد تحمیل نسخهٔ قدیمی را بررسی کنید؛ بخش «بررسی نسخه‌های Serialization» را ببینید. |
 | ‏Gradle نمی‌تواند وابستگی‌ها را دانلود کند | `dl.google.com` در دسترس نیست؛ میرور `maven { url = uri("https://maven.myket.ir/") }` را قبل از `google()` قرار دهید. |
 | خطای `module was compiled with an incompatible version of Kotlin` | نسخه Kotlin پروژه شما قدیمی‌تر از 1.9 است؛ آن را به‌روزرسانی کنید. |
 | مارکت نصب‌شده باز نمی‌شود و به مرورگر می‌رود | بخش `<queries>` هنگام merge حذف شده است؛ خروجی merged manifest بیلد را بررسی کنید (باید سه پکیج مارکت را داشته باشد). |
@@ -682,6 +704,6 @@ data class AdError(val code: String, val message: String)
 
 ---
 
-*نسخه SDK: `1.10.0` (مطابق مقدار `MagnetAdManager.getSDKVersion()`).*
+*نسخه SDK: `1.11.2` (مطابق مقدار `MagnetAdManager.getSDKVersion()`).*
 
 </div>

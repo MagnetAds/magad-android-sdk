@@ -86,7 +86,7 @@ Download the AAR from the repository above (the **Releases** section, or whereve
 <your-project>/
 └── app/
     └── libs/
-        └── magnetad-1.10.0.aar
+        └── magnetad-1.11.2.aar
 ```
 
 > The filename carries the version number. When upgrading, **delete** the old file and update the filename in `build.gradle.kts`; if both files stay in `libs`, the build fails with a duplicate class error.
@@ -97,13 +97,14 @@ Because the AAR does not come from a Maven repository, there is no POM file alon
 
 ```kotlin
 dependencies {
-    implementation(files("libs/magnetad-1.10.0.aar"))
+    implementation(files("libs/magnetad-1.11.2.aar"))
 
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1")
     implementation("com.google.android.gms:play-services-ads-identifier:18.1.0")
 }
 ```
@@ -112,13 +113,14 @@ The Groovy equivalent (if you use `build.gradle`):
 
 ```groovy
 dependencies {
-    implementation files('libs/magnetad-1.10.0.aar')
+    implementation files('libs/magnetad-1.11.2.aar')
 
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
     implementation 'androidx.core:core-ktx:1.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1'
     implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0'
 }
 ```
@@ -126,8 +128,22 @@ dependencies {
 Important notes about these versions:
 
 - The dependency versions above match this SDK release. Check compatibility before changing them.
-- If your project already has any of these libraries (directly, or through another SDK), do **not** add it twice; Gradle picks the highest version itself. Just make sure the resolved version is not older than the ones above.
-- `play-services-ads-identifier` is needed for ad targeting; if you leave it out, the SDK neither fails at build time nor crashes at runtime, but targeting accuracy is reduced.
+- If your project already declares one of these libraries, update that declaration instead of adding a duplicate. Check the resolved runtime versions when other SDKs or dependency rules affect version selection.
+- `play-services-ads-identifier` is required at runtime. Keep it even if your app removes the `AD_ID` permission. Removing the library can cause `NoClassDefFoundError` on an ad request.
+
+### Checking Serialization versions
+
+The tested dependency set uses **1.8.1 for both JSON and Core**. Mixing JSON 1.8.1 with Core older than 1.8.1 can cause `AbstractMethodError` when processing an ad response.
+
+From your Android project's root, check the selected runtime versions:
+
+```shell
+./gradlew :app:dependencyInsight --dependency kotlinx-serialization --configuration releaseRuntimeClasspath
+```
+
+On Windows, use `gradlew.bat`. Replace `app` with your app module's name. If the app has flavors, use the configuration for the affected build, such as `productionReleaseRuntimeClasspath`.
+
+Check the selected versions of `kotlinx-serialization-json-jvm` and `kotlinx-serialization-core-jvm`. Review `force`, `strictly`, dependency substitution, and any raw copies of these libraries included in the app. Align Core and JSON with the tested versions above. If another SDK requires newer versions, verify a compatible pair rather than forcing an older version.
 
 ### 1-3) Repositories for the side dependencies
 
@@ -675,6 +691,7 @@ These are the values that appear in `AdError.code`:
 | The `AD_ID` permission must not be in my app | Remove it with `tools:node="remove"` — see [About the `AD_ID` permission](#advertising-id). |
 | The `com.hasin:magnetad` artifact cannot be found | MagnetAd is not published to any Maven repository; remove the `implementation("com.hasin:magnetad:…")` line and use the AAR file method — see [Step 1](#step-1--adding-the-package-aar-file). |
 | `NoClassDefFoundError` or `ClassNotFoundException` at runtime (the build was fine) | One of the side dependencies from step 1-2 is missing. Because the AAR has no POM file, none of them are resolved automatically; complete the list. |
+| `AbstractMethodError` when processing an ad response | Check the resolved Serialization Core and JSON versions and any rules forcing older versions; see [Checking Serialization versions](#checking-serialization-versions). |
 | `Duplicate class com.hasin.magnetad...` error | More than one MagnetAd AAR is left in `app/libs/`; delete the older versions. |
 | Old behavior persists after upgrading the SDK | You replaced the AAR file but the filename in `build.gradle.kts` still points at the previous version. |
 | Gradle cannot download the dependencies | `dl.google.com` is unreachable; put the `maven { url = uri("https://maven.myket.ir/") }` mirror before `google()`. |
@@ -695,6 +712,6 @@ For easier debugging, set `debugMode = true` in `AdConfig` so the SDK's logs are
 
 ---
 
-*SDK version: `1.10.0` — matching the value from `MagnetAdManager.getSDKVersion()`.*
+*SDK version: `1.11.2` — matching the value from `MagnetAdManager.getSDKVersion()`.*
 
 *Package downloads and latest release: [github.com/MagnetAds/magad-android-sdk](https://github.com/MagnetAds/magad-android-sdk)*

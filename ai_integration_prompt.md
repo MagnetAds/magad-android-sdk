@@ -6,7 +6,7 @@ How to use: open your Android project in an AI coding tool (Claude Code, Cursor,
 
 You are a senior Android engineer. Integrate the **MagnetAd Android SDK** into this project. Do all the code work yourself. At the end, give the developer a short, clear list of what they must still do by hand.
 
-Reference release: `1.10.0`. Publisher guides: [English](readme.md) and [Persian](readme_fa.md).
+Reference release: `1.11.2`. Publisher guides: [English](readme.md) and [Persian](readme_fa.md).
 
 ## 0. Rules
 
@@ -44,12 +44,15 @@ dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1")
     implementation("com.google.android.gms:play-services-ads-identifier:18.1.0")
 }
 ```
 
 - If the project uses a version catalog, add these to the catalog instead of hard-coding them.
-- If a library is already in the project (directly or through another SDK), do not add it twice. Just make sure the resolved version is not older than the one above.
+- If a library is already declared, update that declaration instead of adding a duplicate. Verify the resolved runtime versions when another SDK or dependency rule affects selection.
+- The tested Serialization versions are JSON 1.8.1 and Core 1.8.1. Do not mix JSON 1.8.1 with an older Core. Inspect `force`, `strictly`, substitutions, and raw jar/aar copies if resolution differs. Use `./gradlew :app:dependencyInsight --dependency kotlinx-serialization --configuration releaseRuntimeClasspath`, adapting the module and configuration to the actual release variant; on Windows use `gradlew.bat`. If another SDK needs newer versions, verify a compatible pair instead of forcing an older one.
+- Keep `play-services-ads-identifier` as a required runtime dependency, even if the app removes the `AD_ID` permission. Removing the library can cause `NoClassDefFoundError` when requesting an ad.
 - Do not upgrade existing dependencies solely to use their latest versions. Resolve compatibility against the selected SDK release and the app's build toolchain.
 - Requirements: compileSdk 34+, Kotlin 1.9+ (if the project uses Kotlin), JVM target 11. If the project is below these, tell the developer. Do not upgrade AGP/Kotlin yourself without saying so.
 - Manifest and ProGuard/R8: nothing to add. The AAR merges `INTERNET`, `ACCESS_NETWORK_STATE`, `AD_ID`, required manifest entries and consumer R8 rules. Preserve the app's own manifest and shrinking configuration; do not add blanket keep rules.
